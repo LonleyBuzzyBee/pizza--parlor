@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CLASSICS, GROUPS, classicPrice, customItems, customPrice, money, changeSelection } from './menu.ts';
+test('preserves the original four classic prices', () => assert.deepEqual(CLASSICS.map(x => classicPrice(x.id)), [1100,1200,1300,1400]));
+test('includes every group and previously omitted meat', () => assert.equal(customPrice({ size:['medium'], vegetable:['spinach'], meat:['vegan-sausage'], sauce:['pesto'], cheese:['feta'], dipping:['ranch'] }),1300));
+test('allows multiple toppings', () => assert.equal(customPrice({size:['small'],meat:['sausage','vegan-pepperoni'],cheese:['feta','gouda']}),1200));
+test('ignores repeat and unknown values', () => { assert.equal(customPrice({vegetable:['olives','olives','unknown']}),200); assert.equal(classicPrice('invalid'),0); });
+test('single size selection replaces previous size', () => { assert.deepEqual(changeSelection({size:['medium']},'size','large'),{size:['large']}); assert.equal(customItems({size:['medium','large']}).length,1); });
+test('all six groups retain four original price values', () => { assert.equal(GROUPS.length,6); GROUPS.forEach(group=>assert.deepEqual(group.items.map(x=>x.price),[100,200,300,400])); });
+test('empty and currency formatting', () => { assert.equal(customPrice(),0); assert.equal(money(1300),'$13.00'); });
+test('toggle and unknown option are safe', () => { assert.deepEqual(changeSelection({meat:['sausage']},'meat','sausage'),{meat:[]}); assert.deepEqual(changeSelection({},'meat','missing'),{}); });

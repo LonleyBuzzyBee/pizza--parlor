@@ -1,0 +1,1 @@
+pizza-hero.webp — AI-generated illustration of pepperoni pizza, created for the Bonnie's mock restaurant website from the approved design's reference. Not a photo of an actual restaurant or its food. Optimized WebP.

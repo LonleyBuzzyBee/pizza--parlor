@@ -1,0 +1,2 @@
+export function Check() { return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="check-icon"><path d="m5 12 5 5L20 7" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
+export function Arrow() { return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
