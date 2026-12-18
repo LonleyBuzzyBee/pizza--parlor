@@ -1,0 +1,81 @@
+name: Build and deploy Bonnie’s Pizza Parlor
+
+on:
+  push:
+    branches: [master, redesign/react-typescript-tailwind]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pizza-pages
+  cancel-in-progress: false
+
+jobs:
+  import:
+    # One-time, checksum-verified import of the approved archive.
+    if: github.ref == 'refs/heads/redesign/react-typescript-tailwind' && github.event.head_commit.message == 'Set up React import and Pages deployment'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import approved React source
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '8795f363e3d3b0b903f043907241ecbe032050c4e59371933b7fb9c7c20fd4ca  bonnies-pizza-import.zip' | sha256sum -c -
+          git rm -r --ignore-unmatch css img js readme.md
+          unzip -o bonnies-pizza-import.zip
+          git rm bonnies-pizza-import.zip
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('README.md')
+          s = p.read_text()
+          s = s.replace('Publish **the contents** of `dist/` to the `gh-pages` branch; the source project is maintained on the React redesign branch until merged.', 'GitHub Actions builds, tests and deploys the site to GitHub Pages on pushes to the redesign or master branch.')
+          p.write_text(s)
+          PY
+          git add -- src public package.json package-lock.json tsconfig.json vite.config.ts .gitignore index.html README.md DESIGN.md PRODUCT.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refactor Pizza Parlor with React, TypeScript and Tailwind CSS'
+          git push origin HEAD:refs/heads/redesign/react-typescript-tailwind
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: import
+    if: always() && (needs.import.result == 'success' || needs.import.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
